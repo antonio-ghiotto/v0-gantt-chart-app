@@ -14,20 +14,24 @@ export default function GanttPage() {
     // Initialize the Gantt chart
     initGantt()
 
-    // Load sample data
+    // Load sample data with hierarchy
     const sampleData = [
-      { id: 1, text: "Project Planning", start: "2026-04-01", end: "2026-04-05" },
-      { id: 2, text: "Requirements Analysis", start: "2026-04-03", end: "2026-04-10" },
-      { id: 3, text: "UI/UX Design", start: "2026-04-07", end: "2026-04-15" },
-      { id: 4, text: "Frontend Development", start: "2026-04-12", end: "2026-04-25" },
-      { id: 5, text: "Backend Development", start: "2026-04-14", end: "2026-04-28" },
-      { id: 6, text: "Database Setup", start: "2026-04-10", end: "2026-04-14" },
-      { id: 7, text: "API Integration", start: "2026-04-20", end: "2026-04-30" },
-      { id: 8, text: "Testing Phase", start: "2026-04-26", end: "2026-05-05" },
-      { id: 9, text: "Bug Fixes", start: "2026-05-01", end: "2026-05-08" },
-      { id: 10, text: "Documentation", start: "2026-05-03", end: "2026-05-10" },
-      { id: 11, text: "Deployment", start: "2026-05-08", end: "2026-05-12" },
-      { id: 12, text: "User Training", start: "2026-05-10", end: "2026-05-15" },
+      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-05", level: 0, expanded: true },
+      { id: 2, text: "Analisi Requisiti", start: "2026-04-03", end: "2026-04-10", level: 1, parent: 1 },
+      { id: 3, text: "Design UI/UX", start: "2026-04-07", end: "2026-04-15", level: 1, parent: 1 },
+      { id: 4, text: "Sviluppo Frontend", start: "2026-04-12", end: "2026-04-25", level: 0, expanded: true },
+      { id: 5, text: "Componenti Base", start: "2026-04-12", end: "2026-04-18", level: 1, parent: 4 },
+      { id: 6, text: "Integrazione API", start: "2026-04-16", end: "2026-04-25", level: 1, parent: 4 },
+      { id: 7, text: "Sviluppo Backend", start: "2026-04-14", end: "2026-04-28", level: 0, expanded: true },
+      { id: 8, text: "Setup Database", start: "2026-04-14", end: "2026-04-18", level: 1, parent: 7 },
+      { id: 9, text: "Endpoint API", start: "2026-04-18", end: "2026-04-28", level: 1, parent: 7 },
+      { id: 10, text: "Testing", start: "2026-04-26", end: "2026-05-05", level: 0, expanded: false },
+      { id: 11, text: "Test Unitari", start: "2026-04-26", end: "2026-04-30", level: 1, parent: 10 },
+      { id: 12, text: "Test Integrazione", start: "2026-05-01", end: "2026-05-05", level: 1, parent: 10 },
+      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true },
+      { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13 },
+      { id: 15, text: "Deploy Produzione", start: "2026-05-10", end: "2026-05-12", level: 1, parent: 13 },
+      { id: 16, text: "Formazione Utenti", start: "2026-05-12", end: "2026-05-15", level: 1, parent: 13 },
     ]
 
     // @ts-ignore
@@ -46,20 +50,86 @@ const ganttHTML = `
 <div class="gantt-container">
   <header class="gantt-header">
     <div class="header-content">
-      <h1>Gantt Chart</h1>
+      <h1>Diagramma di Gantt</h1>
       <div class="header-actions">
-        <span class="today-indicator">Today: <strong id="today-date"></strong></span>
+        <span class="today-indicator">Oggi: <strong id="today-date"></strong></span>
       </div>
     </div>
   </header>
   
+  <div class="gantt-toolbar">
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-add" title="Aggiungi Attività">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Aggiungi</span>
+      </button>
+      <button class="toolbar-btn" id="btn-edit" title="Modifica Attività">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span>Modifica</span>
+      </button>
+      <button class="toolbar-btn danger" id="btn-delete" title="Elimina Attività">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <span>Elimina</span>
+      </button>
+    </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-indent" title="Rientra Attività">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 6H11M21 12H11M21 18H11M3 8l4 4-4 4"/></svg>
+        <span>Rientra</span>
+      </button>
+      <button class="toolbar-btn" id="btn-outdent" title="Riduci Rientro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 6H11M21 12H11M21 18H11M7 8L3 12l4 4"/></svg>
+        <span>Riduci</span>
+      </button>
+    </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-expand-all" title="Espandi Tutto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/><path d="M18 9l-6-6-6 6"/></svg>
+        <span>Espandi</span>
+      </button>
+      <button class="toolbar-btn" id="btn-collapse-all" title="Comprimi Tutto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/><path d="M6 15l6 6 6-6"/></svg>
+        <span>Comprimi</span>
+      </button>
+    </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-zoom-in" title="Zoom Avanti">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/></svg>
+        <span>Zoom +</span>
+      </button>
+      <button class="toolbar-btn" id="btn-zoom-out" title="Zoom Indietro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35M8 11h6"/></svg>
+        <span>Zoom -</span>
+      </button>
+      <div class="zoom-indicator" id="zoom-indicator">Giorno</div>
+    </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-zoom-fit" title="Adatta alla Vista">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        <span>Adatta</span>
+      </button>
+    </div>
+  </div>
+  
   <div class="gantt-wrapper">
     <div class="gantt-grid-panel">
       <div class="grid-header">
-        <div class="grid-header-cell task-name-header">Task Name</div>
-        <div class="grid-header-cell task-start-header">Start</div>
-        <div class="grid-header-cell task-end-header">End</div>
-        <div class="grid-header-cell task-duration-header">Days</div>
+        <div class="grid-header-cell task-name-header">Nome Attività</div>
+        <div class="grid-header-cell task-start-header">Inizio</div>
+        <div class="grid-header-cell task-end-header">Fine</div>
+        <div class="grid-header-cell task-duration-header">Giorni</div>
       </div>
       <div class="grid-body" id="grid-body"></div>
     </div>
@@ -125,6 +195,215 @@ const ganttStyles = `
     font-size: 0.875rem;
   }
 
+  /* Toolbar */
+  .gantt-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-bottom: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .toolbar-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .toolbar-btn svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .toolbar-btn:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #1e293b;
+  }
+
+  .toolbar-btn:active {
+    background: #e2e8f0;
+    transform: translateY(1px);
+  }
+
+  .toolbar-btn.active {
+    background: #3b82f6;
+    border-color: #2563eb;
+    color: white;
+  }
+
+  .toolbar-btn.danger:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #dc2626;
+  }
+
+  .toolbar-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .toolbar-separator {
+    width: 1px;
+    height: 28px;
+    background: #e2e8f0;
+    margin: 0 8px;
+  }
+
+  .zoom-indicator {
+    padding: 6px 12px;
+    background: #f1f5f9;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  /* Modal Styles */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s ease;
+  }
+
+  .modal-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .modal {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    width: 100%;
+    max-width: 420px;
+    transform: scale(0.95);
+    transition: transform 0.2s ease;
+  }
+
+  .modal-overlay.visible .modal {
+    transform: scale(1);
+  }
+
+  .modal-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .modal-header h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  .modal-body {
+    padding: 24px;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 6px;
+  }
+
+  .form-group input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: #1e293b;
+    transition: border-color 0.15s ease;
+  }
+
+  .form-group input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+
+  .modal-footer {
+    padding: 16px 24px;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  .modal-btn {
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .modal-btn-cancel {
+    background: white;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+  }
+
+  .modal-btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+
+  .modal-btn-primary {
+    background: #3b82f6;
+    border: 1px solid #2563eb;
+    color: white;
+  }
+
+  .modal-btn-primary:hover {
+    background: #2563eb;
+  }
+
+  .modal-btn-danger {
+    background: #ef4444;
+    border: 1px solid #dc2626;
+    color: white;
+  }
+
+  .modal-btn-danger:hover {
+    background: #dc2626;
+  }
+
   .gantt-wrapper {
     flex: 1;
     display: flex;
@@ -134,8 +413,8 @@ const ganttStyles = `
 
   /* Grid Panel */
   .gantt-grid-panel {
-    width: 400px;
-    min-width: 400px;
+    width: 420px;
+    min-width: 420px;
     background: white;
     border-right: 2px solid #e2e8f0;
     display: flex;
@@ -202,6 +481,14 @@ const ganttStyles = `
     background-color: #f1f5f9;
   }
 
+  .grid-row.selected {
+    background-color: #dbeafe !important;
+  }
+
+  .grid-row.collapsed {
+    display: none;
+  }
+
   .grid-cell {
     display: flex;
     align-items: center;
@@ -230,6 +517,43 @@ const ganttStyles = `
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .task-name-cell .expand-btn {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 4px;
+    cursor: pointer;
+    color: #64748b;
+    transition: transform 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .task-name-cell .expand-btn:hover {
+    color: #1e293b;
+  }
+
+  .task-name-cell .expand-btn.collapsed {
+    transform: rotate(-90deg);
+  }
+
+  .task-name-cell .expand-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .task-name-cell .expand-placeholder {
+    width: 18px;
+    margin-right: 4px;
+    flex-shrink: 0;
+  }
+
+  .task-name-cell .indent-spacer {
+    width: 20px;
+    flex-shrink: 0;
   }
 
   .task-start-cell,
@@ -292,8 +616,6 @@ const ganttStyles = `
   }
 
   .day-cell {
-    width: 40px;
-    min-width: 40px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -347,6 +669,14 @@ const ganttStyles = `
 
   .timeline-row:nth-child(even) {
     background-color: #fafbfc;
+  }
+
+  .timeline-row.selected {
+    background-color: #dbeafe !important;
+  }
+
+  .timeline-row.collapsed {
+    display: none;
   }
 
   .timeline-grid-line {
@@ -512,13 +842,24 @@ function initGantt() {
     text: string
     start: string
     end: string
+    level?: number
+    parent?: number
+    expanded?: boolean
   }
 
   let tasks: Task[] = []
+  let selectedTaskId: number | null = null
   let timelineStart: Date
   let timelineEnd: Date
-  const DAY_WIDTH = 40
+  let dayWidth = 40
+  let zoomLevel: 'day' | 'week' | 'month' = 'day'
   const ROW_HEIGHT = 44
+  const ZOOM_LEVELS = {
+    day: { width: 40, label: 'Giorno' },
+    week: { width: 20, label: 'Settimana' },
+    month: { width: 8, label: 'Mese' }
+  }
+  const ZOOM_ORDER: Array<'day' | 'week' | 'month'> = ['day', 'week', 'month']
 
   // ==================== UTILITIES ====================
   function parseDate(dateStr: string): Date {
@@ -552,12 +893,52 @@ function initGantt() {
 
   function dateToPixel(date: Date): number {
     const days = getDaysBetween(timelineStart, date)
-    return days * DAY_WIDTH
+    return days * dayWidth
   }
 
   function pixelToDate(pixel: number): Date {
-    const days = Math.round(pixel / DAY_WIDTH)
+    const days = Math.round(pixel / dayWidth)
     return addDays(timelineStart, days)
+  }
+
+  function getVisibleTasks(): Task[] {
+    const visible: Task[] = []
+    const collapsedParents = new Set<number>()
+    
+    tasks.forEach(task => {
+      if (task.expanded === false) {
+        collapsedParents.add(task.id)
+      }
+    })
+    
+    tasks.forEach(task => {
+      let isVisible = true
+      if (task.parent) {
+        // Check if any ancestor is collapsed
+        let currentParentId: number | undefined = task.parent
+        while (currentParentId) {
+          if (collapsedParents.has(currentParentId)) {
+            isVisible = false
+            break
+          }
+          const parentTask = tasks.find(t => t.id === currentParentId)
+          currentParentId = parentTask?.parent
+        }
+      }
+      if (isVisible) {
+        visible.push(task)
+      }
+    })
+    
+    return visible
+  }
+
+  function hasChildren(taskId: number): boolean {
+    return tasks.some(t => t.parent === taskId)
+  }
+
+  function getNextId(): number {
+    return Math.max(...tasks.map(t => t.id), 0) + 1
   }
 
   function isWeekend(date: Date): boolean {
@@ -575,11 +956,11 @@ function initGantt() {
   }
 
   function getMonthName(date: Date): string {
-    return date.toLocaleDateString("en-US", { month: "long", year: "numeric" })
+    return date.toLocaleDateString("it-IT", { month: "long", year: "numeric" })
   }
 
   function getDayName(date: Date): string {
-    return date.toLocaleDateString("en-US", { weekday: "short" }).substring(0, 2)
+    return date.toLocaleDateString("it-IT", { weekday: "short" }).substring(0, 2)
   }
 
   // ==================== CALCULATE TIMELINE RANGE ====================
@@ -630,7 +1011,7 @@ function initGantt() {
       // Month cells
       if (date.getMonth() !== currentMonth) {
         if (currentMonth !== -1) {
-          const monthWidth = (i - monthStartDay) * DAY_WIDTH
+          const monthWidth = (i - monthStartDay) * dayWidth
           const monthCell = document.createElement("div")
           monthCell.className = "month-cell"
           monthCell.style.width = `${monthWidth}px`
@@ -645,18 +1026,26 @@ function initGantt() {
       // Day cells
       const dayCell = document.createElement("div")
       dayCell.className = "day-cell"
+      dayCell.style.width = `${dayWidth}px`
+      dayCell.style.minWidth = `${dayWidth}px`
       if (isWeekend(date)) dayCell.classList.add("weekend")
       if (isToday(date)) dayCell.classList.add("today")
 
-      dayCell.innerHTML = `
-        <span class="day-name">${getDayName(date)}</span>
-        <span class="day-number">${date.getDate()}</span>
-      `
+      if (dayWidth >= 30) {
+        dayCell.innerHTML = `
+          <span class="day-name">${getDayName(date)}</span>
+          <span class="day-number">${date.getDate()}</span>
+        `
+      } else if (dayWidth >= 15) {
+        dayCell.innerHTML = `<span class="day-number">${date.getDate()}</span>`
+      } else {
+        dayCell.innerHTML = date.getDate() === 1 ? `<span class="day-number">1</span>` : ''
+      }
       daysContainer.appendChild(dayCell)
     }
 
     // Add last month
-    const lastMonthWidth = (totalDays - monthStartDay + 1) * DAY_WIDTH
+    const lastMonthWidth = (totalDays - monthStartDay + 1) * dayWidth
     const lastMonthCell = document.createElement("div")
     lastMonthCell.className = "month-cell"
     lastMonthCell.style.width = `${lastMonthWidth}px`
@@ -671,19 +1060,42 @@ function initGantt() {
     if (!gridBody) return
 
     gridBody.innerHTML = ""
+    const visibleTasks = getVisibleTasks()
 
-    tasks.forEach((task, index) => {
+    visibleTasks.forEach((task, index) => {
       const start = parseDate(task.start)
       const end = parseDate(task.end)
       const duration = getDaysBetween(start, end) + 1
-      const colorIndex = index % 8
+      const colorIndex = tasks.indexOf(task) % 8
+      const level = task.level || 0
+      const hasChildTasks = hasChildren(task.id)
 
       const row = document.createElement("div")
       row.className = "grid-row"
+      if (task.id === selectedTaskId) row.classList.add("selected")
       row.dataset.taskId = String(task.id)
+
+      // Build indent spacers
+      let indentHTML = ''
+      for (let i = 0; i < level; i++) {
+        indentHTML += '<div class="indent-spacer"></div>'
+      }
+
+      // Expand button or placeholder
+      let expandHTML = ''
+      if (hasChildTasks) {
+        const isCollapsed = task.expanded === false
+        expandHTML = `<div class="expand-btn ${isCollapsed ? 'collapsed' : ''}" data-task-id="${task.id}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+        </div>`
+      } else {
+        expandHTML = '<div class="expand-placeholder"></div>'
+      }
 
       row.innerHTML = `
         <div class="grid-cell task-name-cell">
+          ${indentHTML}
+          ${expandHTML}
           <div class="task-icon color-${colorIndex}"></div>
           <span class="task-text">${task.text}</span>
         </div>
@@ -692,8 +1104,62 @@ function initGantt() {
         <div class="grid-cell task-duration-cell">${duration}</div>
       `
 
+      // Click to select
+      row.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('.expand-btn')) return
+        selectTask(task.id)
+      })
+
+      // Expand/collapse click
+      const expandBtn = row.querySelector('.expand-btn')
+      if (expandBtn) {
+        expandBtn.addEventListener('click', () => {
+          toggleExpand(task.id)
+        })
+      }
+
       gridBody.appendChild(row)
     })
+  }
+
+  function selectTask(taskId: number | null): void {
+    selectedTaskId = taskId
+    
+    // Update grid selection
+    document.querySelectorAll('.grid-row').forEach(row => {
+      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+    })
+    
+    // Update timeline selection
+    document.querySelectorAll('.timeline-row').forEach(row => {
+      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+    })
+  }
+
+  function toggleExpand(taskId: number): void {
+    const task = tasks.find(t => t.id === taskId)
+    if (task) {
+      task.expanded = task.expanded === false ? true : false
+      render()
+    }
+  }
+
+  function expandAll(): void {
+    tasks.forEach(task => {
+      if (hasChildren(task.id)) {
+        task.expanded = true
+      }
+    })
+    render()
+  }
+
+  function collapseAll(): void {
+    tasks.forEach(task => {
+      if (hasChildren(task.id)) {
+        task.expanded = false
+      }
+    })
+    render()
   }
 
   // ==================== RENDER TIMELINE ====================
@@ -704,7 +1170,8 @@ function initGantt() {
     timelineBody.innerHTML = ""
 
     const totalDays = getDaysBetween(timelineStart, timelineEnd)
-    const contentWidth = (totalDays + 1) * DAY_WIDTH
+    const contentWidth = (totalDays + 1) * dayWidth
+    const visibleTasks = getVisibleTasks()
 
     const content = document.createElement("div")
     content.className = "timeline-content"
@@ -715,25 +1182,34 @@ function initGantt() {
       const date = addDays(timelineStart, i)
       const line = document.createElement("div")
       line.className = "timeline-grid-line"
-      line.style.left = `${i * DAY_WIDTH}px`
+      line.style.left = `${i * dayWidth}px`
 
       if (isToday(date)) {
         line.classList.add("today")
       } else if (isWeekend(date)) {
         line.classList.add("weekend")
+        line.style.width = `${dayWidth}px`
       }
 
       content.appendChild(line)
     }
 
     // Render task rows and bars
-    tasks.forEach((task, index) => {
+    visibleTasks.forEach((task) => {
+      const index = tasks.indexOf(task)
       const row = document.createElement("div")
       row.className = "timeline-row"
+      if (task.id === selectedTaskId) row.classList.add("selected")
       row.dataset.taskId = String(task.id)
 
       const bar = createTaskBar(task, index)
       row.appendChild(bar)
+
+      // Click to select
+      row.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('.task-bar')) return
+        selectTask(task.id)
+      })
 
       content.appendChild(row)
     })
@@ -764,7 +1240,7 @@ function initGantt() {
     const colorIndex = index % 8
 
     const left = dateToPixel(start)
-    const width = duration * DAY_WIDTH - 4
+    const width = Math.max(duration * dayWidth - 4, 4)
 
     const bar = document.createElement("div")
     bar.className = `task-bar color-${colorIndex}`
@@ -773,7 +1249,7 @@ function initGantt() {
     bar.style.width = `${width}px`
 
     bar.innerHTML = `
-      <span class="task-label">${task.text}</span>
+      <span class="task-label">${dayWidth >= 15 ? task.text : ''}</span>
       <div class="resize-handle"></div>
     `
 
@@ -804,7 +1280,7 @@ function initGantt() {
       const duration = getDaysBetween(start, end) + 1
       tooltip.innerHTML = `
         <div class="tooltip-title">${task.text}</div>
-        <div class="tooltip-dates">${formatDisplayDate(start)} - ${formatDisplayDate(end)} (${duration} days)</div>
+        <div class="tooltip-dates">${formatDisplayDate(start)} - ${formatDisplayDate(end)} (${duration} giorni)</div>
       `
       tooltip.style.left = `${e.clientX + 15}px`
       tooltip.style.top = `${e.clientY + 15}px`
@@ -857,12 +1333,12 @@ function initGantt() {
     document.addEventListener("mousemove", (e: MouseEvent) => {
       if (isDragging) {
         const deltaX = e.clientX - startX
-        const snappedDelta = Math.round(deltaX / DAY_WIDTH) * DAY_WIDTH
+        const snappedDelta = Math.round(deltaX / dayWidth) * dayWidth
         const newLeft = Math.max(0, startLeft + snappedDelta)
 
         bar.style.left = `${newLeft}px`
 
-        const daysDelta = Math.round(snappedDelta / DAY_WIDTH)
+        const daysDelta = Math.round(snappedDelta / dayWidth)
         const newStart = addDays(originalStart, daysDelta)
         const newEnd = addDays(originalEnd, daysDelta)
 
@@ -871,12 +1347,12 @@ function initGantt() {
 
       if (isResizing) {
         const deltaX = e.clientX - startX
-        const snappedDelta = Math.round(deltaX / DAY_WIDTH) * DAY_WIDTH
-        const newWidth = Math.max(DAY_WIDTH - 4, startWidth + snappedDelta)
+        const snappedDelta = Math.round(deltaX / dayWidth) * dayWidth
+        const newWidth = Math.max(dayWidth - 4, startWidth + snappedDelta)
 
         bar.style.width = `${newWidth}px`
 
-        const daysDelta = Math.round(snappedDelta / DAY_WIDTH)
+        const daysDelta = Math.round(snappedDelta / dayWidth)
         const newEnd = addDays(originalEnd, daysDelta)
 
         updateTooltip(e, parseDate(task.start), newEnd)
@@ -889,7 +1365,7 @@ function initGantt() {
         bar.classList.remove("dragging")
 
         const newLeft = parseFloat(bar.style.left)
-        const daysDelta = Math.round((newLeft - dateToPixel(originalStart)) / DAY_WIDTH)
+        const daysDelta = Math.round((newLeft - dateToPixel(originalStart)) / dayWidth)
 
         task.start = formatDate(addDays(originalStart, daysDelta))
         task.end = formatDate(addDays(originalEnd, daysDelta))
@@ -903,7 +1379,7 @@ function initGantt() {
         bar.classList.remove("resizing")
 
         const newWidth = parseFloat(bar.style.width)
-        const newDuration = Math.round((newWidth + 4) / DAY_WIDTH)
+        const newDuration = Math.round((newWidth + 4) / dayWidth)
         const newEnd = addDays(parseDate(task.start), newDuration - 1)
 
         if (newEnd >= parseDate(task.start)) {
@@ -939,12 +1415,19 @@ function initGantt() {
     const todayElement = document.getElementById("today-date")
     if (todayElement) {
       const today = new Date()
-      todayElement.textContent = today.toLocaleDateString("en-US", {
+      todayElement.textContent = today.toLocaleDateString("it-IT", {
         weekday: "short",
         month: "short",
         day: "numeric",
         year: "numeric",
       })
+    }
+  }
+
+  function updateZoomIndicator(): void {
+    const indicator = document.getElementById("zoom-indicator")
+    if (indicator) {
+      indicator.textContent = ZOOM_LEVELS[zoomLevel].label
     }
   }
 
@@ -955,17 +1438,287 @@ function initGantt() {
     renderGrid()
     renderTimeline()
     updateTodayDisplay()
+    updateZoomIndicator()
+  }
+
+  // ==================== ZOOM FUNCTIONS ====================
+  function zoomIn(): void {
+    const currentIndex = ZOOM_ORDER.indexOf(zoomLevel)
+    if (currentIndex > 0) {
+      zoomLevel = ZOOM_ORDER[currentIndex - 1]
+      dayWidth = ZOOM_LEVELS[zoomLevel].width
+      render()
+    }
+  }
+
+  function zoomOut(): void {
+    const currentIndex = ZOOM_ORDER.indexOf(zoomLevel)
+    if (currentIndex < ZOOM_ORDER.length - 1) {
+      zoomLevel = ZOOM_ORDER[currentIndex + 1]
+      dayWidth = ZOOM_LEVELS[zoomLevel].width
+      render()
+    }
+  }
+
+  function zoomToFit(): void {
+    if (tasks.length === 0) return
+    
+    const timelinePanel = document.querySelector('.gantt-timeline-panel')
+    if (!timelinePanel) return
+    
+    const availableWidth = timelinePanel.clientWidth - 40
+    const totalDays = getDaysBetween(timelineStart, timelineEnd) + 1
+    
+    const idealWidth = availableWidth / totalDays
+    
+    if (idealWidth >= 30) {
+      zoomLevel = 'day'
+      dayWidth = 40
+    } else if (idealWidth >= 12) {
+      zoomLevel = 'week'
+      dayWidth = 20
+    } else {
+      zoomLevel = 'month'
+      dayWidth = 8
+    }
+    
+    render()
+  }
+
+  // ==================== INDENT/OUTDENT ====================
+  function indentTask(): void {
+    if (!selectedTaskId) return
+    
+    const taskIndex = tasks.findIndex(t => t.id === selectedTaskId)
+    if (taskIndex <= 0) return
+    
+    const task = tasks[taskIndex]
+    const prevTask = tasks[taskIndex - 1]
+    
+    // Can only indent if previous task exists and would become parent
+    const currentLevel = task.level || 0
+    const prevLevel = prevTask.level || 0
+    
+    if (currentLevel <= prevLevel + 1) {
+      task.level = (task.level || 0) + 1
+      task.parent = prevTask.id
+      render()
+    }
+  }
+
+  function outdentTask(): void {
+    if (!selectedTaskId) return
+    
+    const task = tasks.find(t => t.id === selectedTaskId)
+    if (!task || !task.level || task.level === 0) return
+    
+    task.level = task.level - 1
+    
+    // Find new parent (if any)
+    if (task.level === 0) {
+      delete task.parent
+    } else {
+      // Find the nearest ancestor at level - 1
+      const taskIndex = tasks.indexOf(task)
+      for (let i = taskIndex - 1; i >= 0; i--) {
+        const potentialParent = tasks[i]
+        if ((potentialParent.level || 0) === task.level - 1) {
+          task.parent = potentialParent.id
+          break
+        }
+      }
+    }
+    
+    render()
+  }
+
+  // ==================== CRUD OPERATIONS ====================
+  function showModal(title: string, task?: Task): void {
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay'
+    overlay.id = 'task-modal'
+    
+    const today = new Date()
+    const defaultStart = formatDate(today)
+    const defaultEnd = formatDate(addDays(today, 3))
+    
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h2>${title}</h2>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="task-name">Nome Attività</label>
+            <input type="text" id="task-name" value="${task?.text || ''}" placeholder="Inserisci il nome dell'attività">
+          </div>
+          <div class="form-group">
+            <label for="task-start">Data Inizio</label>
+            <input type="date" id="task-start" value="${task?.start || defaultStart}">
+          </div>
+          <div class="form-group">
+            <label for="task-end">Data Fine</label>
+            <input type="date" id="task-end" value="${task?.end || defaultEnd}">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="modal-btn modal-btn-cancel" id="modal-cancel">Annulla</button>
+          <button class="modal-btn modal-btn-primary" id="modal-save">Salva</button>
+        </div>
+      </div>
+    `
+    
+    document.body.appendChild(overlay)
+    requestAnimationFrame(() => overlay.classList.add('visible'))
+    
+    const nameInput = document.getElementById('task-name') as HTMLInputElement
+    nameInput?.focus()
+    
+    document.getElementById('modal-cancel')?.addEventListener('click', closeModal)
+    document.getElementById('modal-save')?.addEventListener('click', () => {
+      const name = (document.getElementById('task-name') as HTMLInputElement)?.value
+      const start = (document.getElementById('task-start') as HTMLInputElement)?.value
+      const end = (document.getElementById('task-end') as HTMLInputElement)?.value
+      
+      if (!name || !start || !end) {
+        alert('Compila tutti i campi')
+        return
+      }
+      
+      if (task) {
+        // Edit existing
+        task.text = name
+        task.start = start
+        task.end = end
+      } else {
+        // Add new
+        const newTask: Task = {
+          id: getNextId(),
+          text: name,
+          start,
+          end,
+          level: 0
+        }
+        tasks.push(newTask)
+        selectedTaskId = newTask.id
+      }
+      
+      closeModal()
+      render()
+    })
+    
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeModal()
+    })
+  }
+
+  function closeModal(): void {
+    const modal = document.getElementById('task-modal')
+    if (modal) {
+      modal.classList.remove('visible')
+      setTimeout(() => modal.remove(), 200)
+    }
+  }
+
+  function showDeleteConfirm(): void {
+    if (!selectedTaskId) return
+    
+    const task = tasks.find(t => t.id === selectedTaskId)
+    if (!task) return
+    
+    const overlay = document.createElement('div')
+    overlay.className = 'modal-overlay'
+    overlay.id = 'delete-modal'
+    
+    overlay.innerHTML = `
+      <div class="modal">
+        <div class="modal-header">
+          <h2>Conferma Eliminazione</h2>
+        </div>
+        <div class="modal-body">
+          <p>Sei sicuro di voler eliminare "<strong>${task.text}</strong>"?</p>
+        </div>
+        <div class="modal-footer">
+          <button class="modal-btn modal-btn-cancel" id="delete-cancel">Annulla</button>
+          <button class="modal-btn modal-btn-danger" id="delete-confirm">Elimina</button>
+        </div>
+      </div>
+    `
+    
+    document.body.appendChild(overlay)
+    requestAnimationFrame(() => overlay.classList.add('visible'))
+    
+    document.getElementById('delete-cancel')?.addEventListener('click', () => {
+      closeDeleteModal()
+    })
+    
+    document.getElementById('delete-confirm')?.addEventListener('click', () => {
+      deleteTask(selectedTaskId!)
+      closeDeleteModal()
+    })
+    
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeDeleteModal()
+    })
+  }
+
+  function closeDeleteModal(): void {
+    const modal = document.getElementById('delete-modal')
+    if (modal) {
+      modal.classList.remove('visible')
+      setTimeout(() => modal.remove(), 200)
+    }
+  }
+
+  function deleteTask(taskId: number): void {
+    // Also delete children
+    const childrenIds = tasks.filter(t => t.parent === taskId).map(t => t.id)
+    childrenIds.forEach(childId => deleteTask(childId))
+    
+    tasks = tasks.filter(t => t.id !== taskId)
+    selectedTaskId = null
+    render()
+  }
+
+  function addTask(): void {
+    showModal('Aggiungi Attività')
+  }
+
+  function editTask(): void {
+    if (!selectedTaskId) return
+    const task = tasks.find(t => t.id === selectedTaskId)
+    if (task) {
+      showModal('Modifica Attività', task)
+    }
+  }
+
+  // ==================== SETUP TOOLBAR ====================
+  function setupToolbar(): void {
+    document.getElementById('btn-add')?.addEventListener('click', addTask)
+    document.getElementById('btn-edit')?.addEventListener('click', editTask)
+    document.getElementById('btn-delete')?.addEventListener('click', showDeleteConfirm)
+    document.getElementById('btn-indent')?.addEventListener('click', indentTask)
+    document.getElementById('btn-outdent')?.addEventListener('click', outdentTask)
+    document.getElementById('btn-expand-all')?.addEventListener('click', expandAll)
+    document.getElementById('btn-collapse-all')?.addEventListener('click', collapseAll)
+    document.getElementById('btn-zoom-in')?.addEventListener('click', zoomIn)
+    document.getElementById('btn-zoom-out')?.addEventListener('click', zoomOut)
+    document.getElementById('btn-zoom-fit')?.addEventListener('click', zoomToFit)
   }
 
   // ==================== GLOBAL API ====================
   function loadGantt(data: Task[]): void {
     tasks = [...data]
+    selectedTaskId = null
     render()
   }
 
   // Expose to window
   // @ts-ignore
   window.loadGantt = loadGantt
+
+  // Setup toolbar handlers
+  setupToolbar()
 
   // Initial render with empty state
   render()
