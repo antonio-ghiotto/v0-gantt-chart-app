@@ -14,24 +14,24 @@ export default function GanttPage() {
     // Initialize the Gantt chart
     initGantt()
 
-    // Load sample data with hierarchy
+    // Load sample data with hierarchy and dependencies
     const sampleData = [
-      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-05", level: 0, expanded: true },
-      { id: 2, text: "Analisi Requisiti", start: "2026-04-03", end: "2026-04-10", level: 1, parent: 1 },
-      { id: 3, text: "Design UI/UX", start: "2026-04-07", end: "2026-04-15", level: 1, parent: 1 },
-      { id: 4, text: "Sviluppo Frontend", start: "2026-04-12", end: "2026-04-25", level: 0, expanded: true },
-      { id: 5, text: "Componenti Base", start: "2026-04-12", end: "2026-04-18", level: 1, parent: 4 },
-      { id: 6, text: "Integrazione API", start: "2026-04-16", end: "2026-04-25", level: 1, parent: 4 },
-      { id: 7, text: "Sviluppo Backend", start: "2026-04-14", end: "2026-04-28", level: 0, expanded: true },
-      { id: 8, text: "Setup Database", start: "2026-04-14", end: "2026-04-18", level: 1, parent: 7 },
-      { id: 9, text: "Endpoint API", start: "2026-04-18", end: "2026-04-28", level: 1, parent: 7 },
-      { id: 10, text: "Testing", start: "2026-04-26", end: "2026-05-05", level: 0, expanded: false },
-      { id: 11, text: "Test Unitari", start: "2026-04-26", end: "2026-04-30", level: 1, parent: 10 },
-      { id: 12, text: "Test Integrazione", start: "2026-05-01", end: "2026-05-05", level: 1, parent: 10 },
-      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true },
+      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-15", level: 0, expanded: true },
+      { id: 2, text: "Analisi Requisiti", start: "2026-04-01", end: "2026-04-10", level: 1, parent: 1 },
+      { id: 3, text: "Design UI/UX", start: "2026-04-11", end: "2026-04-15", level: 1, parent: 1, dependencies: [2] },
+      { id: 4, text: "Sviluppo Frontend", start: "2026-04-16", end: "2026-04-25", level: 0, expanded: true, dependencies: [1] },
+      { id: 5, text: "Componenti Base", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 4 },
+      { id: 6, text: "Integrazione API", start: "2026-04-21", end: "2026-04-25", level: 1, parent: 4, dependencies: [5] },
+      { id: 7, text: "Sviluppo Backend", start: "2026-04-16", end: "2026-04-28", level: 0, expanded: true, dependencies: [1] },
+      { id: 8, text: "Setup Database", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 7 },
+      { id: 9, text: "Endpoint API", start: "2026-04-21", end: "2026-04-28", level: 1, parent: 7, dependencies: [8] },
+      { id: 10, text: "Testing", start: "2026-04-29", end: "2026-05-05", level: 0, expanded: true, dependencies: [4, 7] },
+      { id: 11, text: "Test Unitari", start: "2026-04-29", end: "2026-05-01", level: 1, parent: 10 },
+      { id: 12, text: "Test Integrazione", start: "2026-05-02", end: "2026-05-05", level: 1, parent: 10, dependencies: [11] },
+      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true, dependencies: [10] },
       { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13 },
-      { id: 15, text: "Deploy Produzione", start: "2026-05-10", end: "2026-05-12", level: 1, parent: 13 },
-      { id: 16, text: "Formazione Utenti", start: "2026-05-12", end: "2026-05-15", level: 1, parent: 13 },
+      { id: 15, text: "Deploy Produzione", start: "2026-05-11", end: "2026-05-13", level: 1, parent: 13, dependencies: [14] },
+      { id: 16, text: "Formazione Utenti", start: "2026-05-13", end: "2026-05-15", level: 1, parent: 13, dependencies: [15] },
     ]
 
     // @ts-ignore
@@ -121,14 +121,36 @@ const ganttHTML = `
         <span>Adatta</span>
       </button>
     </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-link" title="Collega Attività (Fine-Inizio)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span>Collega</span>
+      </button>
+      <button class="toolbar-btn" id="btn-unlink" title="Rimuovi Collegamento">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.84 12.25l1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="M5.17 11.75l-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+        <span>Scollega</span>
+      </button>
+    </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-toggle-columns" title="Mostra/Nascondi Colonne Date">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        <span>Colonne</span>
+      </button>
+    </div>
   </div>
   
   <div class="gantt-wrapper">
     <div class="gantt-grid-panel">
-      <div class="grid-header">
+      <div class="grid-header" id="grid-header">
         <div class="grid-header-cell task-name-header">Nome Attività</div>
-        <div class="grid-header-cell task-start-header">Inizio</div>
-        <div class="grid-header-cell task-end-header">Fine</div>
+        <div class="grid-header-cell task-start-header date-column">Inizio</div>
+        <div class="grid-header-cell task-end-header date-column">Fine</div>
         <div class="grid-header-cell task-duration-header">Giorni</div>
       </div>
       <div class="grid-body" id="grid-body"></div>
@@ -489,6 +511,15 @@ const ganttStyles = `
     display: none;
   }
 
+  .grid-row.summary-row {
+    font-weight: 600;
+    background-color: #f1f5f9;
+  }
+
+  .grid-row.summary-row:hover {
+    background-color: #e2e8f0;
+  }
+
   .grid-cell {
     display: flex;
     align-items: center;
@@ -783,6 +814,83 @@ const ganttStyles = `
   .task-icon.color-6 { background: #06b6d4; }
   .task-icon.color-7 { background: #84cc16; }
 
+  /* Summary Bar (Parent Tasks) */
+  .task-bar.summary-bar {
+    height: 12px;
+    top: 16px;
+    border-radius: 0;
+    background: linear-gradient(180deg, #374151 0%, #1f2937 100%) !important;
+    box-shadow: none;
+  }
+
+  .task-bar.summary-bar::before,
+  .task-bar.summary-bar::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    width: 0;
+    height: 0;
+    border-style: solid;
+  }
+
+  .task-bar.summary-bar::before {
+    left: 0;
+    border-width: 0 6px 8px 0;
+    border-color: transparent #374151 transparent transparent;
+    transform: translateY(100%);
+  }
+
+  .task-bar.summary-bar::after {
+    right: 0;
+    border-width: 0 0 8px 6px;
+    border-color: transparent transparent transparent #374151;
+    transform: translateY(100%);
+  }
+
+  .task-bar.summary-bar .task-label {
+    display: none;
+  }
+
+  .task-bar.summary-bar .resize-handle {
+    display: none;
+  }
+
+  /* Dependency Lines */
+  .dependency-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .dependency-line {
+    fill: none;
+    stroke: #64748b;
+    stroke-width: 1.5;
+  }
+
+  .dependency-arrow {
+    fill: #64748b;
+  }
+
+  /* Hidden columns */
+  .gantt-container.hide-date-columns .date-column {
+    display: none !important;
+  }
+
+  .gantt-container.hide-date-columns .task-start-cell,
+  .gantt-container.hide-date-columns .task-end-cell {
+    display: none !important;
+  }
+
+  .gantt-container.hide-date-columns .gantt-grid-panel {
+    width: 280px;
+    min-width: 280px;
+  }
+
   /* Scrollbar styling */
   .grid-body::-webkit-scrollbar,
   .timeline-body::-webkit-scrollbar {
@@ -845,10 +953,13 @@ function initGantt() {
     level?: number
     parent?: number
     expanded?: boolean
+    dependencies?: number[]
   }
 
   let tasks: Task[] = []
   let selectedTaskId: number | null = null
+  let linkSourceId: number | null = null
+  let showDateColumns = true
   let timelineStart: Date
   let timelineEnd: Date
   let dayWidth = 40
@@ -939,6 +1050,35 @@ function initGantt() {
 
   function getNextId(): number {
     return Math.max(...tasks.map(t => t.id), 0) + 1
+  }
+
+  function getSummaryDates(taskId: number): { start: Date, end: Date } | null {
+    const children = tasks.filter(t => t.parent === taskId)
+    if (children.length === 0) return null
+    
+    let minStart = parseDate(children[0].start)
+    let maxEnd = parseDate(children[0].end)
+    
+    children.forEach(child => {
+      const childStart = parseDate(child.start)
+      const childEnd = parseDate(child.end)
+      // Recursively get children dates
+      const childSummary = getSummaryDates(child.id)
+      if (childSummary) {
+        if (childSummary.start < minStart) minStart = childSummary.start
+        if (childSummary.end > maxEnd) maxEnd = childSummary.end
+      } else {
+        if (childStart < minStart) minStart = childStart
+        if (childEnd > maxEnd) maxEnd = childEnd
+      }
+    })
+    
+    return { start: minStart, end: maxEnd }
+  }
+
+  function getTaskRowIndex(taskId: number): number {
+    const visibleTasks = getVisibleTasks()
+    return visibleTasks.findIndex(t => t.id === taskId)
   }
 
   function isWeekend(date: Date): boolean {
@@ -1063,15 +1203,27 @@ function initGantt() {
     const visibleTasks = getVisibleTasks()
 
     visibleTasks.forEach((task, index) => {
-      const start = parseDate(task.start)
-      const end = parseDate(task.end)
-      const duration = getDaysBetween(start, end) + 1
+      const hasChildTasks = hasChildren(task.id)
+      
+      // For parent tasks, calculate dates from children
+      let displayStart: Date
+      let displayEnd: Date
+      if (hasChildTasks) {
+        const summaryDates = getSummaryDates(task.id)
+        displayStart = summaryDates ? summaryDates.start : parseDate(task.start)
+        displayEnd = summaryDates ? summaryDates.end : parseDate(task.end)
+      } else {
+        displayStart = parseDate(task.start)
+        displayEnd = parseDate(task.end)
+      }
+      
+      const duration = getDaysBetween(displayStart, displayEnd) + 1
       const colorIndex = tasks.indexOf(task) % 8
       const level = task.level || 0
-      const hasChildTasks = hasChildren(task.id)
 
       const row = document.createElement("div")
       row.className = "grid-row"
+      if (hasChildTasks) row.classList.add("summary-row")
       if (task.id === selectedTaskId) row.classList.add("selected")
       row.dataset.taskId = String(task.id)
 
@@ -1099,8 +1251,8 @@ function initGantt() {
           <div class="task-icon color-${colorIndex}"></div>
           <span class="task-text">${task.text}</span>
         </div>
-        <div class="grid-cell task-start-cell">${formatDisplayDate(start)}</div>
-        <div class="grid-cell task-end-cell">${formatDisplayDate(end)}</div>
+        <div class="grid-cell task-start-cell date-column">${formatDisplayDate(displayStart)}</div>
+        <div class="grid-cell task-end-cell date-column">${formatDisplayDate(displayEnd)}</div>
         <div class="grid-cell task-duration-cell">${duration}</div>
       `
 
@@ -1214,6 +1366,9 @@ function initGantt() {
       content.appendChild(row)
     })
 
+    // Render dependency lines
+    renderDependencyLines(content, visibleTasks)
+
     timelineBody.appendChild(content)
 
     // Sync scroll
@@ -1234,16 +1389,29 @@ function initGantt() {
 
   // ==================== CREATE TASK BAR ====================
   function createTaskBar(task: Task, index: number): HTMLElement {
-    const start = parseDate(task.start)
-    const end = parseDate(task.end)
-    const duration = getDaysBetween(start, end) + 1
+    const hasChildTasks = hasChildren(task.id)
+    
+    // For parent tasks, calculate dates from children
+    let displayStart: Date
+    let displayEnd: Date
+    if (hasChildTasks) {
+      const summaryDates = getSummaryDates(task.id)
+      displayStart = summaryDates ? summaryDates.start : parseDate(task.start)
+      displayEnd = summaryDates ? summaryDates.end : parseDate(task.end)
+    } else {
+      displayStart = parseDate(task.start)
+      displayEnd = parseDate(task.end)
+    }
+    
+    const duration = getDaysBetween(displayStart, displayEnd) + 1
     const colorIndex = index % 8
 
-    const left = dateToPixel(start)
+    const left = dateToPixel(displayStart)
     const width = Math.max(duration * dayWidth - 4, 4)
 
     const bar = document.createElement("div")
     bar.className = `task-bar color-${colorIndex}`
+    if (hasChildTasks) bar.classList.add('summary-bar')
     bar.dataset.taskId = String(task.id)
     bar.style.left = `${left}px`
     bar.style.width = `${width}px`
@@ -1253,10 +1421,102 @@ function initGantt() {
       <div class="resize-handle"></div>
     `
 
-    // Add drag & resize handlers
-    setupTaskBarInteractions(bar, task)
+    // Only add drag & resize handlers for non-summary tasks
+    if (!hasChildTasks) {
+      setupTaskBarInteractions(bar, task)
+    }
 
     return bar
+  }
+
+  // ==================== RENDER DEPENDENCY LINES ====================
+  function renderDependencyLines(content: HTMLElement, visibleTasks: Task[]): void {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+    svg.classList.add("dependency-layer")
+    svg.style.width = content.style.width
+    svg.style.height = `${visibleTasks.length * ROW_HEIGHT}px`
+    
+    // Create arrow marker
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs")
+    const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker")
+    marker.setAttribute("id", "arrowhead")
+    marker.setAttribute("markerWidth", "10")
+    marker.setAttribute("markerHeight", "7")
+    marker.setAttribute("refX", "9")
+    marker.setAttribute("refY", "3.5")
+    marker.setAttribute("orient", "auto")
+    const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon")
+    polygon.setAttribute("points", "0 0, 10 3.5, 0 7")
+    polygon.classList.add("dependency-arrow")
+    marker.appendChild(polygon)
+    defs.appendChild(marker)
+    svg.appendChild(defs)
+    
+    visibleTasks.forEach((task, taskIndex) => {
+      if (!task.dependencies || task.dependencies.length === 0) return
+      
+      task.dependencies.forEach(depId => {
+        const depTask = tasks.find(t => t.id === depId)
+        if (!depTask) return
+        
+        const depIndex = visibleTasks.findIndex(t => t.id === depId)
+        if (depIndex === -1) return // Dependency not visible
+        
+        // Get source task end position (right side of bar)
+        const depHasChildren = hasChildren(depTask.id)
+        let depEnd: Date
+        if (depHasChildren) {
+          const summaryDates = getSummaryDates(depTask.id)
+          depEnd = summaryDates ? summaryDates.end : parseDate(depTask.end)
+        } else {
+          depEnd = parseDate(depTask.end)
+        }
+        
+        // Get target task start position (left side of bar)
+        const taskHasChildren = hasChildren(task.id)
+        let taskStart: Date
+        if (taskHasChildren) {
+          const summaryDates = getSummaryDates(task.id)
+          taskStart = summaryDates ? summaryDates.start : parseDate(task.start)
+        } else {
+          taskStart = parseDate(task.start)
+        }
+        
+        // Start from end of source task bar (right edge)
+        const depDuration = getDaysBetween(parseDate(depTask.start), depEnd) + 1
+        const startX = dateToPixel(depHasChildren ? (getSummaryDates(depTask.id)?.start || parseDate(depTask.start)) : parseDate(depTask.start)) + depDuration * dayWidth - 4
+        const startY = depIndex * ROW_HEIGHT + ROW_HEIGHT / 2
+        
+        // End at start of target task bar (left edge)
+        const endX = dateToPixel(taskStart) + 2
+        const endY = taskIndex * ROW_HEIGHT + ROW_HEIGHT / 2
+        
+        // Create path for the dependency line
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path")
+        
+        // Calculate control points for smooth curve
+        const midX = startX + 15
+        
+        let d: string
+        if (endX > startX + 20) {
+          // Simple horizontal then vertical path
+          d = `M ${startX} ${startY} H ${midX} V ${endY} H ${endX}`
+        } else {
+          // Need to go around
+          const detourX = startX + 20
+          const detourY = startY + (endY > startY ? ROW_HEIGHT / 2 + 5 : -ROW_HEIGHT / 2 - 5)
+          d = `M ${startX} ${startY} H ${detourX} V ${detourY} H ${endX - 15} V ${endY} H ${endX}`
+        }
+        
+        path.setAttribute("d", d)
+        path.classList.add("dependency-line")
+        path.setAttribute("marker-end", "url(#arrowhead)")
+        
+        svg.appendChild(path)
+      })
+    })
+    
+    content.appendChild(svg)
   }
 
   // ==================== TASK BAR INTERACTIONS ====================
@@ -1408,6 +1668,11 @@ function initGantt() {
     if (startCell) startCell.textContent = formatDisplayDate(start)
     if (endCell) endCell.textContent = formatDisplayDate(end)
     if (durationCell) durationCell.textContent = String(duration)
+    
+    // Update parent summary bars if this task has a parent
+    if (task.parent) {
+      render() // Re-render to update parent summary
+    }
   }
 
   // ==================== UPDATE TODAY DISPLAY ====================
@@ -1692,6 +1957,68 @@ function initGantt() {
     }
   }
 
+  // ==================== LINK TASKS ====================
+  function startLink(): void {
+    if (!selectedTaskId) {
+      alert('Seleziona prima l\'attività di origine')
+      return
+    }
+    linkSourceId = selectedTaskId
+    document.getElementById('btn-link')?.classList.add('active')
+    alert('Ora seleziona l\'attività di destinazione e premi di nuovo "Collega"')
+  }
+
+  function completeLink(): void {
+    if (!linkSourceId || !selectedTaskId || linkSourceId === selectedTaskId) {
+      linkSourceId = null
+      document.getElementById('btn-link')?.classList.remove('active')
+      return
+    }
+    
+    const targetTask = tasks.find(t => t.id === selectedTaskId)
+    if (!targetTask) return
+    
+    // Add dependency
+    if (!targetTask.dependencies) {
+      targetTask.dependencies = []
+    }
+    
+    if (!targetTask.dependencies.includes(linkSourceId)) {
+      targetTask.dependencies.push(linkSourceId)
+    }
+    
+    linkSourceId = null
+    document.getElementById('btn-link')?.classList.remove('active')
+    render()
+  }
+
+  function handleLink(): void {
+    if (linkSourceId) {
+      completeLink()
+    } else {
+      startLink()
+    }
+  }
+
+  function unlinkTask(): void {
+    if (!selectedTaskId) return
+    
+    const task = tasks.find(t => t.id === selectedTaskId)
+    if (task && task.dependencies) {
+      task.dependencies = []
+      render()
+    }
+  }
+
+  function toggleDateColumns(): void {
+    showDateColumns = !showDateColumns
+    const container = document.querySelector('.gantt-container')
+    if (container) {
+      container.classList.toggle('hide-date-columns', !showDateColumns)
+    }
+    document.getElementById('btn-toggle-columns')?.classList.toggle('active', !showDateColumns)
+  }
+
   // ==================== SETUP TOOLBAR ====================
   function setupToolbar(): void {
     document.getElementById('btn-add')?.addEventListener('click', addTask)
@@ -1704,6 +2031,9 @@ function initGantt() {
     document.getElementById('btn-zoom-in')?.addEventListener('click', zoomIn)
     document.getElementById('btn-zoom-out')?.addEventListener('click', zoomOut)
     document.getElementById('btn-zoom-fit')?.addEventListener('click', zoomToFit)
+    document.getElementById('btn-link')?.addEventListener('click', handleLink)
+    document.getElementById('btn-unlink')?.addEventListener('click', unlinkTask)
+    document.getElementById('btn-toggle-columns')?.addEventListener('click', toggleDateColumns)
   }
 
   // ==================== GLOBAL API ====================
