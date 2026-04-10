@@ -14,24 +14,24 @@ export default function GanttPage() {
     // Initialize the Gantt chart
     initGantt()
 
-    // Load sample data with hierarchy and dependencies
+    // Load sample data with hierarchy, dependencies, progress and colors
     const sampleData = [
-      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-15", level: 0, expanded: true },
-      { id: 2, text: "Analisi Requisiti", start: "2026-04-01", end: "2026-04-10", level: 1, parent: 1 },
-      { id: 3, text: "Design UI/UX", start: "2026-04-11", end: "2026-04-15", level: 1, parent: 1, dependencies: [2] },
-      { id: 4, text: "Sviluppo Frontend", start: "2026-04-16", end: "2026-04-25", level: 0, expanded: true, dependencies: [1] },
-      { id: 5, text: "Componenti Base", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 4 },
-      { id: 6, text: "Integrazione API", start: "2026-04-21", end: "2026-04-25", level: 1, parent: 4, dependencies: [5] },
-      { id: 7, text: "Sviluppo Backend", start: "2026-04-16", end: "2026-04-28", level: 0, expanded: true, dependencies: [1] },
-      { id: 8, text: "Setup Database", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 7 },
-      { id: 9, text: "Endpoint API", start: "2026-04-21", end: "2026-04-28", level: 1, parent: 7, dependencies: [8] },
-      { id: 10, text: "Testing", start: "2026-04-29", end: "2026-05-05", level: 0, expanded: true, dependencies: [4, 7] },
-      { id: 11, text: "Test Unitari", start: "2026-04-29", end: "2026-05-01", level: 1, parent: 10 },
-      { id: 12, text: "Test Integrazione", start: "2026-05-02", end: "2026-05-05", level: 1, parent: 10, dependencies: [11] },
-      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true, dependencies: [10] },
-      { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13 },
-      { id: 15, text: "Deploy Produzione", start: "2026-05-11", end: "2026-05-13", level: 1, parent: 13, dependencies: [14] },
-      { id: 16, text: "Formazione Utenti", start: "2026-05-13", end: "2026-05-15", level: 1, parent: 13, dependencies: [15] },
+      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-15", level: 0, expanded: true, color: 0, progress: 100 },
+      { id: 2, text: "Analisi Requisiti", start: "2026-04-01", end: "2026-04-10", level: 1, parent: 1, color: 0, progress: 100 },
+      { id: 3, text: "Design UI/UX", start: "2026-04-11", end: "2026-04-15", level: 1, parent: 1, dependencies: [2], color: 0, progress: 80 },
+      { id: 4, text: "Sviluppo Frontend", start: "2026-04-16", end: "2026-04-25", level: 0, expanded: true, dependencies: [1], color: 1, progress: 60 },
+      { id: 5, text: "Componenti Base", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 4, color: 1, progress: 100 },
+      { id: 6, text: "Integrazione API", start: "2026-04-21", end: "2026-04-25", level: 1, parent: 4, dependencies: [5], color: 1, progress: 30 },
+      { id: 7, text: "Sviluppo Backend", start: "2026-04-16", end: "2026-04-28", level: 0, expanded: true, dependencies: [1], color: 2, progress: 45 },
+      { id: 8, text: "Setup Database", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 7, color: 2, progress: 100 },
+      { id: 9, text: "Endpoint API", start: "2026-04-21", end: "2026-04-28", level: 1, parent: 7, dependencies: [8], color: 2, progress: 20 },
+      { id: 10, text: "Testing", start: "2026-04-29", end: "2026-05-05", level: 0, expanded: true, dependencies: [4, 7], color: 3, progress: 0 },
+      { id: 11, text: "Test Unitari", start: "2026-04-29", end: "2026-05-01", level: 1, parent: 10, color: 3, progress: 0 },
+      { id: 12, text: "Test Integrazione", start: "2026-05-02", end: "2026-05-05", level: 1, parent: 10, dependencies: [11], color: 3, progress: 0 },
+      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true, dependencies: [10], color: 4, progress: 0 },
+      { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13, color: 4, progress: 0 },
+      { id: 15, text: "Deploy Produzione", start: "2026-05-11", end: "2026-05-13", level: 1, parent: 13, dependencies: [14], color: 4, progress: 0 },
+      { id: 16, text: "Formazione Utenti", start: "2026-05-13", end: "2026-05-15", level: 1, parent: 13, dependencies: [15], color: 5, progress: 0 },
     ]
 
     // @ts-ignore
@@ -143,15 +143,28 @@ const ganttHTML = `
         <span>Colonne</span>
       </button>
     </div>
+    
+    <div class="toolbar-separator"></div>
+    
+    <div class="toolbar-group search-group">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="search-input" placeholder="Cerca attività..." />
+        <button class="search-clear" id="search-clear" title="Cancella ricerca">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
   
   <div class="gantt-wrapper">
     <div class="gantt-grid-panel">
       <div class="grid-header" id="grid-header">
-        <div class="grid-header-cell task-name-header">Nome Attività</div>
-        <div class="grid-header-cell task-start-header date-column">Inizio</div>
-        <div class="grid-header-cell task-end-header date-column">Fine</div>
-        <div class="grid-header-cell task-duration-header">Giorni</div>
+        <div class="grid-header-cell task-name-header" data-col="name">Nome Attività<div class="col-resize-handle"></div></div>
+        <div class="grid-header-cell task-start-header date-column" data-col="start">Inizio<div class="col-resize-handle"></div></div>
+        <div class="grid-header-cell task-end-header date-column" data-col="end">Fine<div class="col-resize-handle"></div></div>
+        <div class="grid-header-cell task-duration-header" data-col="duration">Giorni</div>
+        <div class="grid-header-cell task-progress-header" data-col="progress">%<div class="col-resize-handle"></div></div>
       </div>
       <div class="grid-body" id="grid-body"></div>
     </div>
@@ -302,6 +315,98 @@ const ganttStyles = `
     letter-spacing: 0.025em;
   }
 
+  /* Search Box */
+  .search-group {
+    margin-left: auto;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .search-box:focus-within {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+
+  .search-box svg {
+    width: 16px;
+    height: 16px;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+
+  .search-box input {
+    border: none;
+    outline: none;
+    font-size: 0.8rem;
+    width: 160px;
+    color: #1e293b;
+    background: transparent;
+  }
+
+  .search-box input::placeholder {
+    color: #94a3b8;
+  }
+
+  .search-clear {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    color: #94a3b8;
+    padding: 0;
+    border-radius: 50%;
+    transition: all 0.15s ease;
+    opacity: 0;
+  }
+
+  .search-clear.visible {
+    opacity: 1;
+  }
+
+  .search-clear:hover {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+
+  .search-clear svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  /* Column Resize Handle */
+  .col-resize-handle {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: col-resize;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+
+  .col-resize-handle:hover,
+  .col-resize-handle.resizing {
+    background: #3b82f6;
+  }
+
+  .grid-header-cell {
+    position: relative;
+  }
+
   /* Modal Styles */
   .modal-overlay {
     position: fixed;
@@ -372,10 +477,104 @@ const ganttStyles = `
     transition: border-color 0.15s ease;
   }
 
-  .form-group input:focus {
+  .form-group input:focus,
+  .form-group select:focus {
     outline: none;
     border-color: #3b82f6;
     box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+  }
+
+  .form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-size: 0.875rem;
+    color: #1e293b;
+    background: white;
+    cursor: pointer;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  .form-row .form-group {
+    flex: 1;
+  }
+
+  .color-picker-grid {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .color-option {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+
+  .color-option:hover {
+    transform: scale(1.1);
+  }
+
+  .color-option.selected {
+    border-color: #1e293b;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px #3b82f6;
+  }
+
+  .color-option.c0 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+  .color-option.c1 { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  .color-option.c2 { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); }
+  .color-option.c3 { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+  .color-option.c4 { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+  .color-option.c5 { background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); }
+  .color-option.c6 { background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); }
+  .color-option.c7 { background: linear-gradient(135deg, #84cc16 0%, #65a30d 100%); }
+
+  .modal.wide {
+    max-width: 520px;
+  }
+
+  .form-group input[type="range"] {
+    padding: 0;
+    height: 6px;
+    border-radius: 3px;
+    -webkit-appearance: none;
+    background: #e2e8f0;
+  }
+
+  .form-group input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #3b82f6;
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  }
+
+  .range-value {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+  }
+
+  .range-value span {
+    font-size: 0.75rem;
+    color: #64748b;
+  }
+
+  .range-value .current-value {
+    font-weight: 600;
+    color: #3b82f6;
   }
 
   .modal-footer {
@@ -600,9 +799,34 @@ const ganttStyles = `
     font-size: 0.8rem;
     color: #64748b;
     font-weight: 600;
+    justify-content: center;
+  }
+
+  .task-progress-header {
+    width: 50px;
+    border-right: none;
+  }
+
+  .task-progress-cell {
+    width: 50px;
+    font-size: 0.8rem;
+    color: #64748b;
+    font-weight: 600;
     border-right: none;
     justify-content: center;
   }
+
+  .progress-badge {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .progress-badge.low { background: #fee2e2; color: #dc2626; }
+  .progress-badge.medium { background: #fef3c7; color: #d97706; }
+  .progress-badge.high { background: #dcfce7; color: #16a34a; }
+  .progress-badge.complete { background: #dbeafe; color: #2563eb; }
 
   /* Timeline Panel */
   .gantt-timeline-panel {
@@ -795,6 +1019,39 @@ const ganttStyles = `
     z-index: 10;
   }
 
+  .task-bar .progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(255,255,255,0.25);
+    border-radius: 6px 0 0 6px;
+    pointer-events: none;
+  }
+
+  .task-bar .progress-fill.complete {
+    border-radius: 6px;
+  }
+
+  /* Drag row indicator */
+  .grid-row.drag-over {
+    background-color: #bfdbfe !important;
+    border-top: 2px solid #3b82f6;
+  }
+
+  .grid-row.dragging-row {
+    opacity: 0.5;
+  }
+
+  /* Highlight search match */
+  .grid-row.search-match {
+    background-color: #fef9c3 !important;
+  }
+
+  .grid-row.search-match.selected {
+    background-color: #fde68a !important;
+  }
+
   /* Task Colors */
   .task-bar.color-0 { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
   .task-bar.color-1 { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
@@ -954,12 +1211,25 @@ function initGantt() {
     parent?: number
     expanded?: boolean
     dependencies?: number[]
+    color?: number
+    progress?: number
   }
 
   let tasks: Task[] = []
   let selectedTaskId: number | null = null
   let linkSourceId: number | null = null
   let showDateColumns = true
+  let searchTerm = ''
+  let draggedTaskId: number | null = null
+  
+  // Column widths
+  let columnWidths = {
+    name: 180,
+    start: 85,
+    end: 85,
+    duration: 50,
+    progress: 50
+  }
   let timelineStart: Date
   let timelineEnd: Date
   let dayWidth = 40
@@ -986,9 +1256,10 @@ function initGantt() {
   }
 
   function formatDisplayDate(date: Date): string {
+    const year = String(date.getFullYear()).slice(-2)
     const month = String(date.getMonth() + 1).padStart(2, "0")
     const day = String(date.getDate()).padStart(2, "0")
-    return `${month}/${day}`
+    return `${day}/${month}/${year}`
   }
 
   function getDaysBetween(start: Date, end: Date): number {
@@ -1042,6 +1313,18 @@ function initGantt() {
     })
     
     return visible
+  }
+
+  function matchesSearch(task: Task): boolean {
+    if (!searchTerm) return false
+    return task.text.toLowerCase().includes(searchTerm.toLowerCase())
+  }
+
+  function getProgressClass(progress: number): string {
+    if (progress >= 100) return 'complete'
+    if (progress >= 70) return 'high'
+    if (progress >= 30) return 'medium'
+    return 'low'
   }
 
   function hasChildren(taskId: number): boolean {
@@ -1218,14 +1501,17 @@ function initGantt() {
       }
       
       const duration = getDaysBetween(displayStart, displayEnd) + 1
-      const colorIndex = tasks.indexOf(task) % 8
+      const colorIndex = task.color !== undefined ? task.color : (tasks.indexOf(task) % 8)
       const level = task.level || 0
+      const progress = task.progress || 0
 
       const row = document.createElement("div")
       row.className = "grid-row"
       if (hasChildTasks) row.classList.add("summary-row")
       if (task.id === selectedTaskId) row.classList.add("selected")
+      if (matchesSearch(task)) row.classList.add("search-match")
       row.dataset.taskId = String(task.id)
+      row.draggable = true
 
       // Build indent spacers
       let indentHTML = ''
@@ -1245,21 +1531,56 @@ function initGantt() {
       }
 
       row.innerHTML = `
-        <div class="grid-cell task-name-cell">
+        <div class="grid-cell task-name-cell" style="min-width: ${columnWidths.name}px">
           ${indentHTML}
           ${expandHTML}
           <div class="task-icon color-${colorIndex}"></div>
           <span class="task-text">${task.text}</span>
         </div>
-        <div class="grid-cell task-start-cell date-column">${formatDisplayDate(displayStart)}</div>
-        <div class="grid-cell task-end-cell date-column">${formatDisplayDate(displayEnd)}</div>
-        <div class="grid-cell task-duration-cell">${duration}</div>
+        <div class="grid-cell task-start-cell date-column" style="width: ${columnWidths.start}px">${formatDisplayDate(displayStart)}</div>
+        <div class="grid-cell task-end-cell date-column" style="width: ${columnWidths.end}px">${formatDisplayDate(displayEnd)}</div>
+        <div class="grid-cell task-duration-cell" style="width: ${columnWidths.duration}px">${duration}</div>
+        <div class="grid-cell task-progress-cell" style="width: ${columnWidths.progress}px">
+          <span class="progress-badge ${getProgressClass(progress)}">${progress}%</span>
+        </div>
       `
 
       // Click to select
       row.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('.expand-btn')) return
         selectTask(task.id)
+      })
+
+      // Drag handlers for moving tasks between parents
+      row.addEventListener('dragstart', (e) => {
+        draggedTaskId = task.id
+        row.classList.add('dragging-row')
+        e.dataTransfer?.setData('text/plain', String(task.id))
+      })
+
+      row.addEventListener('dragend', () => {
+        draggedTaskId = null
+        row.classList.remove('dragging-row')
+        document.querySelectorAll('.grid-row.drag-over').forEach(r => r.classList.remove('drag-over'))
+      })
+
+      row.addEventListener('dragover', (e) => {
+        e.preventDefault()
+        if (draggedTaskId && draggedTaskId !== task.id) {
+          row.classList.add('drag-over')
+        }
+      })
+
+      row.addEventListener('dragleave', () => {
+        row.classList.remove('drag-over')
+      })
+
+      row.addEventListener('drop', (e) => {
+        e.preventDefault()
+        row.classList.remove('drag-over')
+        if (draggedTaskId && draggedTaskId !== task.id) {
+          moveTaskToParent(draggedTaskId, task.id)
+        }
       })
 
       // Expand/collapse click
@@ -1311,6 +1632,38 @@ function initGantt() {
         task.expanded = false
       }
     })
+    render()
+  }
+
+  function moveTaskToParent(taskId: number, newParentId: number): void {
+    const task = tasks.find(t => t.id === taskId)
+    const newParent = tasks.find(t => t.id === newParentId)
+    if (!task || !newParent) return
+    
+    // Prevent moving a task to its own descendant
+    let checkParent: number | undefined = newParentId
+    while (checkParent) {
+      if (checkParent === taskId) return // Would create circular reference
+      const parent = tasks.find(t => t.id === checkParent)
+      checkParent = parent?.parent
+    }
+    
+    // Update task parent and level
+    task.parent = newParentId
+    task.level = (newParent.level || 0) + 1
+    
+    // Ensure the new parent is expanded
+    newParent.expanded = true
+    
+    // Also update all children of the moved task
+    function updateChildLevels(parentId: number, parentLevel: number) {
+      tasks.filter(t => t.parent === parentId).forEach(child => {
+        child.level = parentLevel + 1
+        updateChildLevels(child.id, child.level)
+      })
+    }
+    updateChildLevels(taskId, task.level)
+    
     render()
   }
 
