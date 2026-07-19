@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react"
 
+import { sampleGanttXml } from "@/lib/gantt/sample"
+import { tasksToGanttXml } from "@/lib/gantt/xml"
+import type { GanttTask } from "@/lib/gantt/types"
+
 export default function GanttPage() {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -14,28 +18,30 @@ export default function GanttPage() {
     // Initialize the Gantt chart
     initGantt()
 
-    // Load sample data with hierarchy, dependencies, progress and colors
-    const sampleData = [
-      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-15", level: 0, expanded: true, color: 0, progress: 100 },
-      { id: 2, text: "Analisi Requisiti", start: "2026-04-01", end: "2026-04-10", level: 1, parent: 1, color: 0, progress: 100 },
-      { id: 3, text: "Design UI/UX", start: "2026-04-11", end: "2026-04-15", level: 1, parent: 1, dependencies: [2], color: 0, progress: 80 },
-      { id: 4, text: "Sviluppo Frontend", start: "2026-04-16", end: "2026-04-25", level: 0, expanded: true, dependencies: [1], color: 1, progress: 60 },
-      { id: 5, text: "Componenti Base", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 4, color: 1, progress: 100 },
-      { id: 6, text: "Integrazione API", start: "2026-04-21", end: "2026-04-25", level: 1, parent: 4, dependencies: [5], color: 1, progress: 30 },
-      { id: 7, text: "Sviluppo Backend", start: "2026-04-16", end: "2026-04-28", level: 0, expanded: true, dependencies: [1], color: 2, progress: 45 },
-      { id: 8, text: "Setup Database", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 7, color: 2, progress: 100 },
-      { id: 9, text: "Endpoint API", start: "2026-04-21", end: "2026-04-28", level: 1, parent: 7, dependencies: [8], color: 2, progress: 20 },
-      { id: 10, text: "Testing", start: "2026-04-29", end: "2026-05-05", level: 0, expanded: true, dependencies: [4, 7], color: 3, progress: 0 },
-      { id: 11, text: "Test Unitari", start: "2026-04-29", end: "2026-05-01", level: 1, parent: 10, color: 3, progress: 0 },
-      { id: 12, text: "Test Integrazione", start: "2026-05-02", end: "2026-05-05", level: 1, parent: 10, dependencies: [11], color: 3, progress: 0 },
-      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true, dependencies: [10], color: 4, progress: 0 },
-      { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13, color: 4, progress: 0 },
-      { id: 15, text: "Deploy Produzione", start: "2026-05-11", end: "2026-05-13", level: 1, parent: 13, dependencies: [14], color: 4, progress: 0 },
-      { id: 16, text: "Formazione Utenti", start: "2026-05-13", end: "2026-05-15", level: 1, parent: 13, dependencies: [15], color: 5, progress: 0 },
-    ]
+    async function loadSampleXml() {
+      try {
+        const response = await fetch("/api/gantt/parse", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/xml",
+            Accept: "application/json",
+          },
+          body: sampleGanttXml,
+        })
 
-    // @ts-ignore
-    window.loadGantt(sampleData)
+        if (!response.ok) {
+          throw new Error(await response.text())
+        }
+
+        const project = await response.json()
+        // @ts-ignore
+        window.loadGantt(project.tasks)
+      } catch (error) {
+        console.error("Errore nel caricamento XML del Gantt", error)
+      }
+    }
+
+    loadSampleXml()
   }, [])
 
   return (
@@ -142,6 +148,20 @@ const ganttHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
         <span>Colonne</span>
       </button>
+    </div>
+
+    <div class="toolbar-separator"></div>
+
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-export-xml" title="Salva dati in XML">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Salva XML</span>
+      </button>
+      <button class="toolbar-btn" id="btn-import-xml" title="Carica dati da XML">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span>Carica XML</span>
+      </button>
+      <input type="file" id="xml-file-input" accept=".xml,application/xml,text/xml" hidden />
     </div>
     
     <div class="toolbar-separator"></div>
@@ -1202,18 +1222,7 @@ const ganttStyles = `
 
 function initGantt() {
   // ==================== STATE ====================
-  interface Task {
-    id: number
-    text: string
-    start: string
-    end: string
-    level?: number
-    parent?: number
-    expanded?: boolean
-    dependencies?: number[]
-    color?: number
-    progress?: number
-  }
+  type Task = GanttTask
 
   let tasks: Task[] = []
   let selectedTaskId: number | null = null
@@ -1318,6 +1327,15 @@ function initGantt() {
   function matchesSearch(task: Task): boolean {
     if (!searchTerm) return false
     return task.text.toLowerCase().includes(searchTerm.toLowerCase())
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
   }
 
   function getProgressClass(progress: number): string {
@@ -1535,7 +1553,7 @@ function initGantt() {
           ${indentHTML}
           ${expandHTML}
           <div class="task-icon color-${colorIndex}"></div>
-          <span class="task-text">${task.text}</span>
+          <span class="task-text">${escapeHtml(task.text)}</span>
         </div>
         <div class="grid-cell task-start-cell date-column" style="width: ${columnWidths.start}px">${formatDisplayDate(displayStart)}</div>
         <div class="grid-cell task-end-cell date-column" style="width: ${columnWidths.end}px">${formatDisplayDate(displayEnd)}</div>
@@ -1600,12 +1618,12 @@ function initGantt() {
     
     // Update grid selection
     document.querySelectorAll('.grid-row').forEach(row => {
-      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+      row.classList.toggle('selected', (row as HTMLElement).dataset.taskId === String(taskId))
     })
     
     // Update timeline selection
     document.querySelectorAll('.timeline-row').forEach(row => {
-      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+      row.classList.toggle('selected', (row as HTMLElement).dataset.taskId === String(taskId))
     })
   }
 
@@ -1770,7 +1788,7 @@ function initGantt() {
     bar.style.width = `${width}px`
 
     bar.innerHTML = `
-      <span class="task-label">${dayWidth >= 15 ? task.text : ''}</span>
+      <span class="task-label">${dayWidth >= 15 ? escapeHtml(task.text) : ''}</span>
       <div class="resize-handle"></div>
     `
 
@@ -1892,7 +1910,7 @@ function initGantt() {
     function updateTooltip(e: MouseEvent, start: Date, end: Date): void {
       const duration = getDaysBetween(start, end) + 1
       tooltip.innerHTML = `
-        <div class="tooltip-title">${task.text}</div>
+        <div class="tooltip-title">${escapeHtml(task.text)}</div>
         <div class="tooltip-dates">${formatDisplayDate(start)} - ${formatDisplayDate(end)} (${duration} giorni)</div>
       `
       tooltip.style.left = `${e.clientX + 15}px`
@@ -2168,7 +2186,7 @@ function initGantt() {
         <div class="modal-body">
           <div class="form-group">
             <label for="task-name">Nome Attività</label>
-            <input type="text" id="task-name" value="${task?.text || ''}" placeholder="Inserisci il nome dell'attività">
+            <input type="text" id="task-name" value="${task ? escapeHtml(task.text) : ''}" placeholder="Inserisci il nome dell'attività">
           </div>
           <div class="form-group">
             <label for="task-start">Data Inizio</label>
@@ -2254,7 +2272,7 @@ function initGantt() {
           <h2>Conferma Eliminazione</h2>
         </div>
         <div class="modal-body">
-          <p>Sei sicuro di voler eliminare "<strong>${task.text}</strong>"?</p>
+          <p>Sei sicuro di voler eliminare "<strong>${escapeHtml(task.text)}</strong>"?</p>
         </div>
         <div class="modal-footer">
           <button class="modal-btn modal-btn-cancel" id="delete-cancel">Annulla</button>
@@ -2372,6 +2390,56 @@ function initGantt() {
     document.getElementById('btn-toggle-columns')?.classList.toggle('active', !showDateColumns)
   }
 
+  // ==================== XML IMPORT/EXPORT ====================
+  function saveXml(): void {
+    const xml = tasksToGanttXml(tasks, "Pianificazione Progetto")
+    const blob = new Blob([xml], { type: "application/xml" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+
+    link.href = url
+    link.download = `gantt-${formatDate(new Date())}.xml`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  async function parseXmlWithApi(xml: string): Promise<Task[]> {
+    const response = await fetch("/api/gantt/parse", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/xml",
+        Accept: "application/json",
+      },
+      body: xml,
+    })
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      throw new Error(payload?.error ?? "XML non valido")
+    }
+
+    const project = await response.json()
+    return project.tasks
+  }
+
+  async function loadXmlFile(file: File): Promise<void> {
+    try {
+      const xml = await file.text()
+      tasks = await parseXmlWithApi(xml)
+      selectedTaskId = null
+      render()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Impossibile caricare il file XML")
+    }
+  }
+
+  function openXmlFilePicker(): void {
+    const input = document.getElementById("xml-file-input") as HTMLInputElement | null
+    input?.click()
+  }
+
   // ==================== SETUP TOOLBAR ====================
   function setupToolbar(): void {
     document.getElementById('btn-add')?.addEventListener('click', addTask)
@@ -2387,6 +2455,14 @@ function initGantt() {
     document.getElementById('btn-link')?.addEventListener('click', handleLink)
     document.getElementById('btn-unlink')?.addEventListener('click', unlinkTask)
     document.getElementById('btn-toggle-columns')?.addEventListener('click', toggleDateColumns)
+    document.getElementById('btn-export-xml')?.addEventListener('click', saveXml)
+    document.getElementById('btn-import-xml')?.addEventListener('click', openXmlFilePicker)
+    document.getElementById('xml-file-input')?.addEventListener('change', (event) => {
+      const input = event.target as HTMLInputElement
+      const file = input.files?.[0]
+      if (file) void loadXmlFile(file)
+      input.value = ''
+    })
   }
 
   // ==================== GLOBAL API ====================

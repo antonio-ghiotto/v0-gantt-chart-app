@@ -33,3 +33,47 @@ To learn more, take a look at the following resources:
 - [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
 
 <a href="https://v0.app/chat/api/kiro/clone/antonio-ghiotto/v0-gantt-chart-app" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+
+## Backend API per import XML
+
+Il progetto espone un endpoint backend Next.js per trasformare dati XML di pianificazione in un payload JSON riutilizzabile da altre applicazioni JavaScript.
+
+### Endpoint
+
+```http
+POST /api/gantt/parse
+Content-Type: application/xml
+Accept: application/json
+```
+
+### Esempio richiesta
+
+```xml
+<project name="Progetto Demo">
+  <tasks>
+    <task id="1" text="Analisi" start="2026-04-01" end="2026-04-10" progress="100" />
+    <task id="2" text="Sviluppo" start="2026-04-11" end="2026-04-30" progress="40" dependencies="1" />
+  </tasks>
+</project>
+```
+
+### Esempio chiamata JS
+
+```js
+const response = await fetch("https://example.com/api/gantt/parse", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/xml",
+    Accept: "application/json",
+  },
+  body: xmlString,
+})
+
+const project = await response.json()
+```
+
+La risposta contiene `tasks`, `timeline` e `meta`. Ogni task supporta `id`, `text`, `start`, `end`, `level`, `parent`, `expanded`, `dependencies`, `color` e `progress`.
+
+### Import/export dalla UI
+
+La toolbar del Gantt include i pulsanti `Salva XML` e `Carica XML`. `Salva XML` scarica lo stato corrente del diagramma come file `.xml`; `Carica XML` permette di selezionare un file XML locale, validarlo tramite `/api/gantt/parse` e sostituire i dati visualizzati con quelli importati.
