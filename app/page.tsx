@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 
 import { sampleGanttXml } from "@/lib/gantt/sample"
+import { tasksToGanttXml } from "@/lib/gantt/xml"
 import type { GanttTask } from "@/lib/gantt/types"
 
 export default function GanttPage() {
@@ -147,6 +148,20 @@ const ganttHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
         <span>Colonne</span>
       </button>
+    </div>
+
+    <div class="toolbar-separator"></div>
+
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-export-xml" title="Salva dati in XML">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+        <span>Salva XML</span>
+      </button>
+      <button class="toolbar-btn" id="btn-import-xml" title="Carica dati da XML">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <span>Carica XML</span>
+      </button>
+      <input type="file" id="xml-file-input" accept=".xml,application/xml,text/xml" hidden />
     </div>
     
     <div class="toolbar-separator"></div>
@@ -2375,6 +2390,56 @@ function initGantt() {
     document.getElementById('btn-toggle-columns')?.classList.toggle('active', !showDateColumns)
   }
 
+  // ==================== XML IMPORT/EXPORT ====================
+  function saveXml(): void {
+    const xml = tasksToGanttXml(tasks, "Pianificazione Progetto")
+    const blob = new Blob([xml], { type: "application/xml" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+
+    link.href = url
+    link.download = `gantt-${formatDate(new Date())}.xml`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
+  async function parseXmlWithApi(xml: string): Promise<Task[]> {
+    const response = await fetch("/api/gantt/parse", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/xml",
+        Accept: "application/json",
+      },
+      body: xml,
+    })
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => null)
+      throw new Error(payload?.error ?? "XML non valido")
+    }
+
+    const project = await response.json()
+    return project.tasks
+  }
+
+  async function loadXmlFile(file: File): Promise<void> {
+    try {
+      const xml = await file.text()
+      tasks = await parseXmlWithApi(xml)
+      selectedTaskId = null
+      render()
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Impossibile caricare il file XML")
+    }
+  }
+
+  function openXmlFilePicker(): void {
+    const input = document.getElementById("xml-file-input") as HTMLInputElement | null
+    input?.click()
+  }
+
   // ==================== SETUP TOOLBAR ====================
   function setupToolbar(): void {
     document.getElementById('btn-add')?.addEventListener('click', addTask)
@@ -2390,6 +2455,14 @@ function initGantt() {
     document.getElementById('btn-link')?.addEventListener('click', handleLink)
     document.getElementById('btn-unlink')?.addEventListener('click', unlinkTask)
     document.getElementById('btn-toggle-columns')?.addEventListener('click', toggleDateColumns)
+    document.getElementById('btn-export-xml')?.addEventListener('click', saveXml)
+    document.getElementById('btn-import-xml')?.addEventListener('click', openXmlFilePicker)
+    document.getElementById('xml-file-input')?.addEventListener('change', (event) => {
+      const input = event.target as HTMLInputElement
+      const file = input.files?.[0]
+      if (file) void loadXmlFile(file)
+      input.value = ''
+    })
   }
 
   // ==================== GLOBAL API ====================

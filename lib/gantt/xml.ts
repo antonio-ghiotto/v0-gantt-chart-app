@@ -114,3 +114,42 @@ export function parseGanttXml(xml: string): ParsedGanttProject {
     },
   }
 }
+
+
+function encodeXmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+}
+
+export function tasksToGanttXml(tasks: GanttTask[], projectName = "Gantt Project"): string {
+  const taskLines = tasks.map((task) => {
+    const attributes = [
+      `id="${task.id}"`,
+      `text="${encodeXmlAttribute(task.text)}"`,
+      `start="${task.start}"`,
+      `end="${task.end}"`,
+    ]
+
+    if (task.level !== undefined) attributes.push(`level="${task.level}"`)
+    if (task.parent !== undefined) attributes.push(`parent="${task.parent}"`)
+    if (task.expanded !== undefined) attributes.push(`expanded="${task.expanded}"`)
+    if (task.dependencies?.length) attributes.push(`dependencies="${task.dependencies.join(",")}"`)
+    if (task.color !== undefined) attributes.push(`color="${task.color}"`)
+    if (task.progress !== undefined) attributes.push(`progress="${task.progress}"`)
+
+    return `    <task ${attributes.join(" ")} />`
+  })
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    `<project name="${encodeXmlAttribute(projectName)}">`,
+    "  <tasks>",
+    ...taskLines,
+    "  </tasks>",
+    "</project>",
+  ].join("\n")
+}

@@ -73,3 +73,7 @@ const project = await response.json()
 ```
 
 La risposta contiene `tasks`, `timeline` e `meta`. Ogni task supporta `id`, `text`, `start`, `end`, `level`, `parent`, `expanded`, `dependencies`, `color` e `progress`.
+
+### Import/export dalla UI
+
+La toolbar del Gantt include i pulsanti `Salva XML` e `Carica XML`. `Salva XML` scarica lo stato corrente del diagramma come file `.xml`; `Carica XML` permette di selezionare un file XML locale, validarlo tramite `/api/gantt/parse` e sostituire i dati visualizzati con quelli importati.
