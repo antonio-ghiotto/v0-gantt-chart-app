@@ -39,7 +39,10 @@ function parseDependencies(taskXml: string, attrs: Record<string, string>): numb
   const dependencies = new Set<number>()
 
   for (const raw of (attrs.dependencies ?? "").split(",")) {
-    const parsed = Number(raw.trim())
+    const normalized = raw.trim()
+    if (!normalized) continue
+
+    const parsed = Number(normalized)
     if (Number.isInteger(parsed)) dependencies.add(parsed)
   }
 
