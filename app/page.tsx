@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from "react"
 
+import { sampleGanttXml } from "@/lib/gantt/sample"
+import type { GanttTask } from "@/lib/gantt/types"
+
 export default function GanttPage() {
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -14,28 +17,30 @@ export default function GanttPage() {
     // Initialize the Gantt chart
     initGantt()
 
-    // Load sample data with hierarchy, dependencies, progress and colors
-    const sampleData = [
-      { id: 1, text: "Pianificazione Progetto", start: "2026-04-01", end: "2026-04-15", level: 0, expanded: true, color: 0, progress: 100 },
-      { id: 2, text: "Analisi Requisiti", start: "2026-04-01", end: "2026-04-10", level: 1, parent: 1, color: 0, progress: 100 },
-      { id: 3, text: "Design UI/UX", start: "2026-04-11", end: "2026-04-15", level: 1, parent: 1, dependencies: [2], color: 0, progress: 80 },
-      { id: 4, text: "Sviluppo Frontend", start: "2026-04-16", end: "2026-04-25", level: 0, expanded: true, dependencies: [1], color: 1, progress: 60 },
-      { id: 5, text: "Componenti Base", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 4, color: 1, progress: 100 },
-      { id: 6, text: "Integrazione API", start: "2026-04-21", end: "2026-04-25", level: 1, parent: 4, dependencies: [5], color: 1, progress: 30 },
-      { id: 7, text: "Sviluppo Backend", start: "2026-04-16", end: "2026-04-28", level: 0, expanded: true, dependencies: [1], color: 2, progress: 45 },
-      { id: 8, text: "Setup Database", start: "2026-04-16", end: "2026-04-20", level: 1, parent: 7, color: 2, progress: 100 },
-      { id: 9, text: "Endpoint API", start: "2026-04-21", end: "2026-04-28", level: 1, parent: 7, dependencies: [8], color: 2, progress: 20 },
-      { id: 10, text: "Testing", start: "2026-04-29", end: "2026-05-05", level: 0, expanded: true, dependencies: [4, 7], color: 3, progress: 0 },
-      { id: 11, text: "Test Unitari", start: "2026-04-29", end: "2026-05-01", level: 1, parent: 10, color: 3, progress: 0 },
-      { id: 12, text: "Test Integrazione", start: "2026-05-02", end: "2026-05-05", level: 1, parent: 10, dependencies: [11], color: 3, progress: 0 },
-      { id: 13, text: "Rilascio", start: "2026-05-06", end: "2026-05-15", level: 0, expanded: true, dependencies: [10], color: 4, progress: 0 },
-      { id: 14, text: "Documentazione", start: "2026-05-06", end: "2026-05-10", level: 1, parent: 13, color: 4, progress: 0 },
-      { id: 15, text: "Deploy Produzione", start: "2026-05-11", end: "2026-05-13", level: 1, parent: 13, dependencies: [14], color: 4, progress: 0 },
-      { id: 16, text: "Formazione Utenti", start: "2026-05-13", end: "2026-05-15", level: 1, parent: 13, dependencies: [15], color: 5, progress: 0 },
-    ]
+    async function loadSampleXml() {
+      try {
+        const response = await fetch("/api/gantt/parse", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/xml",
+            Accept: "application/json",
+          },
+          body: sampleGanttXml,
+        })
 
-    // @ts-ignore
-    window.loadGantt(sampleData)
+        if (!response.ok) {
+          throw new Error(await response.text())
+        }
+
+        const project = await response.json()
+        // @ts-ignore
+        window.loadGantt(project.tasks)
+      } catch (error) {
+        console.error("Errore nel caricamento XML del Gantt", error)
+      }
+    }
+
+    loadSampleXml()
   }, [])
 
   return (
@@ -1202,18 +1207,7 @@ const ganttStyles = `
 
 function initGantt() {
   // ==================== STATE ====================
-  interface Task {
-    id: number
-    text: string
-    start: string
-    end: string
-    level?: number
-    parent?: number
-    expanded?: boolean
-    dependencies?: number[]
-    color?: number
-    progress?: number
-  }
+  type Task = GanttTask
 
   let tasks: Task[] = []
   let selectedTaskId: number | null = null
@@ -1318,6 +1312,15 @@ function initGantt() {
   function matchesSearch(task: Task): boolean {
     if (!searchTerm) return false
     return task.text.toLowerCase().includes(searchTerm.toLowerCase())
+  }
+
+  function escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;")
   }
 
   function getProgressClass(progress: number): string {
@@ -1535,7 +1538,7 @@ function initGantt() {
           ${indentHTML}
           ${expandHTML}
           <div class="task-icon color-${colorIndex}"></div>
-          <span class="task-text">${task.text}</span>
+          <span class="task-text">${escapeHtml(task.text)}</span>
         </div>
         <div class="grid-cell task-start-cell date-column" style="width: ${columnWidths.start}px">${formatDisplayDate(displayStart)}</div>
         <div class="grid-cell task-end-cell date-column" style="width: ${columnWidths.end}px">${formatDisplayDate(displayEnd)}</div>
@@ -1600,12 +1603,12 @@ function initGantt() {
     
     // Update grid selection
     document.querySelectorAll('.grid-row').forEach(row => {
-      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+      row.classList.toggle('selected', (row as HTMLElement).dataset.taskId === String(taskId))
     })
     
     // Update timeline selection
     document.querySelectorAll('.timeline-row').forEach(row => {
-      row.classList.toggle('selected', row.dataset.taskId === String(taskId))
+      row.classList.toggle('selected', (row as HTMLElement).dataset.taskId === String(taskId))
     })
   }
 
@@ -1770,7 +1773,7 @@ function initGantt() {
     bar.style.width = `${width}px`
 
     bar.innerHTML = `
-      <span class="task-label">${dayWidth >= 15 ? task.text : ''}</span>
+      <span class="task-label">${dayWidth >= 15 ? escapeHtml(task.text) : ''}</span>
       <div class="resize-handle"></div>
     `
 
@@ -1892,7 +1895,7 @@ function initGantt() {
     function updateTooltip(e: MouseEvent, start: Date, end: Date): void {
       const duration = getDaysBetween(start, end) + 1
       tooltip.innerHTML = `
-        <div class="tooltip-title">${task.text}</div>
+        <div class="tooltip-title">${escapeHtml(task.text)}</div>
         <div class="tooltip-dates">${formatDisplayDate(start)} - ${formatDisplayDate(end)} (${duration} giorni)</div>
       `
       tooltip.style.left = `${e.clientX + 15}px`
@@ -2168,7 +2171,7 @@ function initGantt() {
         <div class="modal-body">
           <div class="form-group">
             <label for="task-name">Nome Attività</label>
-            <input type="text" id="task-name" value="${task?.text || ''}" placeholder="Inserisci il nome dell'attività">
+            <input type="text" id="task-name" value="${task ? escapeHtml(task.text) : ''}" placeholder="Inserisci il nome dell'attività">
           </div>
           <div class="form-group">
             <label for="task-start">Data Inizio</label>
@@ -2254,7 +2257,7 @@ function initGantt() {
           <h2>Conferma Eliminazione</h2>
         </div>
         <div class="modal-body">
-          <p>Sei sicuro di voler eliminare "<strong>${task.text}</strong>"?</p>
+          <p>Sei sicuro di voler eliminare "<strong>${escapeHtml(task.text)}</strong>"?</p>
         </div>
         <div class="modal-footer">
           <button class="modal-btn modal-btn-cancel" id="delete-cancel">Annulla</button>
